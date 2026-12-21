@@ -10,7 +10,7 @@ One short line, blurted half asleep, with a believable detail that makes the lie
 
 ## Mechanism
 
-`main.py` holds eight original candidate excuses and scores each one in-program:
+`main.py` holds ten original candidate excuses and scores each one in-program:
 
 ```
 score = contrast * 3 + specifics + economy
@@ -39,4 +39,4 @@ This entry is built to that bar, on the after-the-fact angle (the excuse for hav
 python3 main.py
 ```
 
-Writes the winning line to `/output/entry.txt` and prints the full candidate scoring table. Standard library only, no network, deterministic: repeated runs produce byte-identical output.
+Writes the winning line to `/output/entry.txt` and prints the full candidate scoring table plus a top-3 summary. Standard library only, no network, deterministic: repeated runs produce byte-identical output.

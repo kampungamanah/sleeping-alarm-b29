@@ -1,6 +1,6 @@
 """Funniest excuse for sleeping through your alarm -- one-line entry.
 
-Mechanism: eight original candidate excuses are scored in-program on
+Mechanism: ten original candidate excuses are scored in-program on
 three axes and the winner is written to /output/entry.txt.
 
     score = contrast * 3 + specifics + economy
@@ -75,6 +75,20 @@ CANDIDATES = [
         "talking pillow is whimsy rather than a believable half-asleep "
         "detail",
     ),
+    (
+        "Alarm went off at 6:05 — I thanked it in my dream and rolled till 8:12.",
+        4,
+        "polite dream-thanks is a believable half-asleep reflex and both "
+        "times are precise, but the payoff is a roll-over rather than a "
+        "split-self twist",
+    ),
+    (
+        "Heard 7:20 beeping, hit snooze 9 times in my sleep — woke at 9:03.",
+        4,
+        "nine unconscious snoozes quantify the failure comically, but the "
+        "snooze mechanism is familiar and the final time lands softer "
+        "than a dream/real split",
+    ),
 ]
 
 TIME_RE = re.compile(r"\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)\b|\bnoon\b", re.IGNORECASE)
@@ -124,15 +138,28 @@ def score_candidate(index, line, contrast, reason):
 
 def validate(line, count):
     """Enforce the competition gate plus the winner benchmark floor."""
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if not 1 <= len(line) <= 140:
-        raise ValueError("entry must be 1 to 140 characters")
-    if not line.strip():
-        raise ValueError("entry must not be only white space")
+    assert isinstance(line, str), "entry must be a string"
+    assert isinstance(count, int), "specifics count must be an integer"
+    assert "\n" not in line and "\r" not in line, (
+        "entry must be a single line (no newline characters)"
+    )
+    assert 1 <= len(line) <= 140, (
+        f"entry length must satisfy 1 <= len <= 140, got {len(line)}"
+    )
+    assert line.strip(), "entry must not be only white space"
     line.encode("utf-8")  # raises if not encodable as UTF-8
-    if count < 3:
-        raise ValueError("winner benchmark requires at least 3 specifics")
+    assert count >= 3, (
+        f"winner specifics must be >= 3 (benchmark floor), got {count}"
+    )
+    # Re-count from scratch so a stale caller-supplied count cannot
+    # smuggle a thin winner past the gate.
+    recount, _ = specifics(line)
+    assert recount == count, (
+        f"specifics recount mismatch: caller said {count}, recount {recount}"
+    )
+    assert recount >= 3, (
+        f"winner specifics recount must be >= 3, got {recount}"
+    )
 
 
 def main():
@@ -157,7 +184,25 @@ def main():
         print(f"      specifics hits: {s['hits']}")
         print(f"      contrast reason: {s['reason']}")
 
+    print("Top 3 scores:")
+    for rank, s in enumerate(ranked[:3], start=1):
+        print(
+            f"  #{rank} total={s['total']} contrast={s['contrast']} "
+            f"specifics={s['specifics']} economy={s['economy']} "
+            f"chars={len(s['line'])} :: {s['line']}"
+        )
+    assert len(ranked) >= 3, "need at least 3 candidates to rank a top 3"
+    assert ranked[0]["total"] >= ranked[1]["total"] >= ranked[2]["total"], (
+        "ranking must be non-increasing by total score"
+    )
+
     winner = ranked[0]
+    assert winner["specifics"] >= 3, (
+        f"winner specifics must be >= 3, got {winner['specifics']}"
+    )
+    assert 1 <= len(winner["line"]) <= 140, (
+        f"winner length must satisfy 1 <= len <= 140, got {len(winner['line'])}"
+    )
     validate(winner["line"], winner["specifics"])
 
     os.makedirs("/output", exist_ok=True)
